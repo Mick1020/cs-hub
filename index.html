@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>CS Hub</title>
+<meta name="claude:search" content="Новостной хаб по Counter-Strike 2: ленту новостей о турнирах, командах и обновлениях игры можно фильтровать по категории, поиску и городу на вращающемся 3D-глобусе. Тёмный киберспортивный стиль, похож на HLTV-лента с картой турниров.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f5f7;--surface:#fff;--text:#16181d;--muted:#5d6472;--line:#dfe2e8;--accent:#e8590c;--dot:#9aa3b2;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--surface:#171a21;--text:#eceef2;--muted:#9aa3b2;--line:#262b36;--accent:#ff8a3d;--dot:#4b5568;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1115;--surface:#171a21;--text:#eceef2;--muted:#9aa3b2;--line:#262b36;--accent:#ff8a3d;--dot:#4b5568;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:20px 16px 8px;max-width:1100px;margin:0 auto}
+h1{margin:0;font-size:28px;letter-spacing:-.02em}h1 span{color:var(--accent)}
+.sub{color:var(--muted);margin:4px 0 0;font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;max-width:1100px;margin:0 auto;padding:12px 16px 32px}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.globe-card{padding:12px;position:sticky;top:8px;align-self:start}
+#globe{width:100%;aspect-ratio:1/1;touch-action:pan-y;cursor:grab}
+#globe:active{cursor:grabbing}
+.hint{font-size:13px;color:var(--muted);text-align:center;margin:4px 0 8px}
+.cities{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer;font-family:inherit}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;margin-bottom:10px}
+.news{padding:14px 16px;margin-bottom:10px}
+.meta{display:flex;gap:8px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.meta b{color:var(--accent)}
+.news h3{margin:0 0 4px;font-size:17px;line-height:1.3}
+.news p{margin:0;color:var(--muted);font-size:14px}
+.empty{color:var(--muted);text-align:center;padding:24px}
+footer{max-width:1100px;margin:0 auto;padding:0 16px 24px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>CS<span>Hub</span> 🎯</h1>
+<p class="sub">Новости Counter-Strike 2: крути глобус и выбирай город турнира.</p>
+</header>
+<main>
+<section class="card globe-card">
+<div id="globe"></div>
+<p class="hint">Тяни, чтобы вращать. Нажми на точку: покажу новости оттуда.</p>
+<div class="cities" id="cities"></div>
+</section>
+<section>
+<input id="q" placeholder="Поиск: FURIA, Spirit, мейджор…">
+<div class="bar" id="cats"></div>
+<div id="list"></div>
+</section>
+</main>
+<footer>Снимок новостей на 19 декабря 2026. Тексты пересказаны своими словами, данные из открытых источников.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const CITIES={
+ Singapore:{n:'Сингапур',lat:1.35,lon:103.82},
+ Riyadh:{n:'Эр-Рияд',lat:24.71,lon:46.68},
+ Bucharest:{n:'Бухарест',lat:44.43,lon:26.1},
+ Porto:{n:'Порту',lat:41.15,lon:-8.61},
+ Barcelona:{n:'Барселона',lat:41.39,lon:2.17},
+ Helsinki:{n:'Хельсинки',lat:60.17,lon:24.94}
+};
+const NEWS=[
+ {c:'Турниры',city:'Singapore',d:'13 дек',t:'FURIA — чемпион мейджора в Сингапуре',s:'В финале бразильцы победили NAVI со счётом 3:1. Это первый мейджор в истории организации, а казахстанский игрок molodoy взял свой титул в 21 год.'},
+ {c:'Турниры',city:'Singapore',d:'27 нояб',t:'Топ-4 мейджора: G2, NAVI, 1win и FURIA',s:'Четвёрка сильнейших определилась после четвертьфиналов. Именно эти команды разыграли путёвки в финал.'},
+ {c:'Игроки',city:null,d:'30 нояб',t:'FalleN передумал уходить в 2026-м',s:'Легенда бразильской сцены отложила завершение карьеры на 2027 год.'},
+ {c:'Турниры',city:'Riyadh',d:'23 авг',t:'Team Spirit выиграла Esports World Cup 2026',s:'В гранд-финале российская команда обыграла FUT Esports 3:1 по картам и забрала главный трофей.'},
+ {c:'Турниры',city:'Porto',d:'2026',t:'Spirit победила на BLAST Open Porto',s:'Плей-офф турнира в Порту запомнился пятью яркими матчами, Spirit вышла из него победителем.'},
+ {c:'Турниры',city:'Bucharest',d:'2026',t:'FURIA берёт PGL Masters Bucharest',s:'Ещё один трофей бразильцев в этом сезоне: они подняли кубок в Бухаресте.'},
+ {c:'Турниры',city:'Barcelona',d:'осень 2026',t:'MOUZ — фавориты StarSeries Fall в Барселоне',s:'Обозреватели называют MOUZ командой, которую придётся обыгрывать всем остальным.'},
+ {c:'Индустрия',city:'Helsinki',d:'26 окт',t:'ENCE объявила о банкротстве',s:'Финская организация закрывается после 13 лет в киберспорте.'},
+ {c:'Индустрия',city:'Riyadh',d:'2026',t:'CS2 вернётся на EWC в 2027 и 2028 годах',s:'Игра останется в программе Esports World Cup ещё два сезона: это будет её четвёртый и пятый год подряд.'},
+ {c:'Игра',city:null,d:'18 нояб',t:'В CS2 вернулась снежная Cobblestone',s:'Свежее обновление принесло зимний вариант знакомой карты.'}
+];
+let cat='Все',city=null,q='';
+const $=id=>document.getElementById(id);
+function chips(el,items,cur,fn){el.innerHTML='';items.forEach(([k,l])=>{const b=document.createElement('button');b.className='chip'+(k===cur?' on':'');b.textContent=l;b.onclick=()=>fn(k);el.appendChild(b)})}
+function render(){
+ chips($('cats'),['Все','Турниры','Игроки','Индустрия','Игра'].map(x=>[x,x]),cat,k=>{cat=k;render()});
+ chips($('cities'),[[null,'Весь мир'],...Object.entries(CITIES).map(([k,v])=>[k,v.n])],city,k=>{pick(k)});
+ const l=NEWS.filter(n=>(cat==='Все'||n.c===cat)&&(!city||n.city===city)&&(n.t+n.s).toLowerCase().includes(q));
+ $('list').innerHTML=l.length?l.map(n=>`<article class="card news"><div class="meta"><b>${n.c}</b><span>${n.d}</span>${n.city?`<span>· ${CITIES[n.city].n}</span>`:''}</div><h3>${n.t}</h3><p>${n.s}</p></article>`).join(''):'<div class="empty">Ничего не найдено. Попробуй другой фильтр.</div>';
+}
+$('q').oninput=e=>{q=e.target.value.toLowerCase().trim();render()};
+
+/* 3D globe */
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const el=$('globe'),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,10);cam.position.z=3.2;
+const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));el.appendChild(ren.domElement);
+const grp=new THREE.Group();grp.rotation.x=.3;scene.add(grp);
+grp.add(new THREE.Mesh(new THREE.SphereGeometry(.985,48,48),new THREE.MeshBasicMaterial({color:css('--surface')||'#171a21'})));
+const P=[],N=2600;for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),a=Math.PI*(1+Math.sqrt(5))*i;P.push(Math.cos(a)*r,y,Math.sin(a)*r)}
+const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
+grp.add(new THREE.Points(geo,new THREE.PointsMaterial({color:css('--dot')||'#4b5568',size:.013})));
+function vec(lat,lon,r){const p=(90-lat)*Math.PI/180,t=(lon+180)*Math.PI/180;return new THREE.Vector3(-r*Math.sin(p)*Math.cos(t),r*Math.cos(p),r*Math.sin(p)*Math.sin(t))}
+const marks={};
+Object.entries(CITIES).forEach(([k,c])=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.04,16,16),new THREE.MeshBasicMaterial({color:css('--accent')||'#ff8a3d'}));m.position.copy(vec(c.lat,c.lon,1.01));m.userData.k=k;grp.add(m);marks[k]=m});
+let target=null,drag=false,moved=0,lx=0,ly=0;
+function pick(k){city=k;if(k){const p=marks[k].position;target=-Math.atan2(p.x,p.z)}else target=null;render()}
+function size(){const w=el.clientWidth;ren.setSize(w,w);cam.aspect=1;cam.updateProjectionMatrix()}
+new ResizeObserver(size).observe(el);size();
+const c=ren.domElement;
+c.addEventListener('pointerdown',e=>{drag=true;moved=0;lx=e.clientX;ly=e.clientY;target=null;c.setPointerCapture(e.pointerId)});
+c.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lx,dy=e.clientY-ly;moved+=Math.abs(dx)+Math.abs(dy);grp.rotation.y+=dx*.008;grp.rotation.x=Math.max(-1,Math.min(1,grp.rotation.x+dy*.005));lx=e.clientX;ly=e.clientY});
+c.addEventListener('pointerup',e=>{drag=false;if(moved>5)return;const r=c.getBoundingClientRect(),rc=new THREE.Raycaster();
+ rc.setFromCamera(new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1),cam);
+ const h=rc.intersectObjects(Object.values(marks))[0];if(h)pick(h.object.userData.k)});
+(function loop(t){requestAnimationFrame(loop);
+ if(target!==null){let d=target-grp.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));grp.rotation.y+=d*.08;grp.rotation.x+=(.3-grp.rotation.x)*.08}
+ else if(!drag)grp.rotation.y+=.002;
+ Object.entries(marks).forEach(([k,m])=>m.scale.setScalar(k===city?1.6+.3*Math.sin(t/200):1+.15*Math.sin(t/400)));
+ ren.render(scene,cam)})(0);
+render();
+</script>
+</body>
+</html>
